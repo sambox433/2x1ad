@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Administrativo - Jukebox & Karaokê</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2196F3;
+            --primary-dark: #1976D2;
+            --secondary: #00C853;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-hover: #334155;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* Login Overlay */
+        #login-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .login-box {
+            background: var(--surface);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .login-box h2 {
+            margin-bottom: 24px;
+            color: var(--primary);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--primary);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-success {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+        }
+
+        .btn-danger:hover {
+            background: var(--danger-hover);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background: var(--surface);
+            padding: 24px;
+            border-right: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .nav-item {
+            padding: 14px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-weight: 600;
+            transition: all 0.2s;
+            margin-bottom: 8px;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+        }
+
+        .stat-title {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        /* Tables */
+        .data-section {
+            background: var(--surface);
+            border-radius: 12px;
+            border: 1px solid #334155;
+            overflow: hidden;
+            display: none;
+        }
+
+        .data-section.active {
+            display: block;
+        }
+
+        .section-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 16px 24px;
+            text-align: left;
+            border-bottom: 1px solid #334155;
+        }
+
+        th {
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.9rem;
+            background: rgba(0,0,0,0.2);
+        }
+
+        tr:hover {
+            background: var(--surface-hover);
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: rgba(33, 150, 243, 0.2);
+            color: var(--primary);
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: var(--surface);
+            padding: 32px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid #334155;
+        }
+
+        .modal-header {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Tela de Login Mestra -->
+    <div id="login-overlay">
+        <div class="login-box">
+            <h2>Painel Admin</h2>
+            <div class="input-group">
+                <label>Senha Mestra</label>
+                <input type="password" id="admin-pass" placeholder="Digite a senha de administrador">
+            </div>
+            <button class="btn btn-primary" onclick="loginAdmin()">Entrar no Painel</button>
+            <div id="login-err" style="color: var(--danger); margin-top: 12px; display: none;">Senha incorreta!</div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="logo">Admin PRO</div>
+        <div class="nav-item active" onclick="switchTab('dashboard', this)">Dashboard</div>
+        <div class="nav-item" onclick="switchTab('clientes', this)">Gerenciar Clientes</div>
+        <div class="nav-item" onclick="switchTab('pontos', this)">Gerenciar Pontos</div>
+        <div class="nav-item" onclick="switchTab('locadores', this)">Gerenciar Locadores</div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="header">
+            <h1 id="page-title">Dashboard</h1>
+            <button class="btn btn-primary" style="width: auto; padding: 10px 20px;" onclick="location.reload()">Atualizar Dados</button>
+        </div>
+
+        <!-- Dashboard View -->
+        <div id="view-dashboard" class="data-section active" style="background: transparent; border: none;">
+            <div class="dashboard-grid">
+                <div class="stat-card">
+                    <div class="stat-title">Total de Clientes</div>
+                    <div class="stat-value" id="stat-clientes">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">Total de Pontos</div>
+                    <div class="stat-value" id="stat-pontos">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">Créditos em Circulação</div>
+                    <div class="stat-value" id="stat-creditos">0</div>
+                </div>
+                <div class="stat-card" style="border-color: #22c55e;">
+                    <div class="stat-title" style="color:#22c55e;">Faturamento Bruto Total</div>
+                    <div class="stat-value" style="color:#22c55e;" id="stat-faturamento-bruto">R$ 0,00</div>
+                </div>
+                <div class="stat-card" style="border-color: #3b82f6;">
+                    <div class="stat-title" style="color:#3b82f6;">Lucro Líquido da Plataforma</div>
+                    <div class="stat-value" style="color:#3b82f6;" id="stat-lucro-plataforma">R$ 0,00</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clientes View -->
+        <div id="view-clientes" class="data-section">
+            <div class="section-header">
+                <h2>Lista de Clientes</h2>
+                <button class="btn btn-success" style="width: auto; padding: 10px 20px;" onclick="abrirModalCadastroCliente()">+ Novo Cliente</button>
+            </div>
+            <div style="overflow-x: auto;">
+                <table id="table-clientes">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nome / Usuário</th>
+                            <th>Senha</th>
+                            <th>Contato / CPF</th>
+                            <th>Créditos</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pontos View -->
+        <div id="view-pontos" class="data-section">
+            <div class="section-header">
+                <h2>Lista de Pontos (Máquinas)</h2>
+                <button class="btn btn-success" style="width: auto; padding: 10px 20px;" onclick="abrirModalCadastroPonto()">+ Novo Ponto</button>
+            </div>
+            <div style="overflow-x: auto;">
+                <table id="table-pontos">
+                    <thead>
+                        <tr>
+                            <th>Ref/ID</th>
+                            <th>Nome do Ponto</th>
+                            <th>Locador</th>
+                            <th>Entradas (Músicas)</th>
+                            <th>Financeiro</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Locadores View -->
+        <div id="view-locadores" class="data-section">
+            <div class="section-header">
+                <h2>Lista de Locadores</h2>
+                <button class="btn btn-success" style="width: auto; padding: 10px 20px;" onclick="abrirModalCadastroLocador()">+ Novo Locador</button>
+            </div>
+            <div style="overflow-x: auto;">
+                <table id="table-locadores">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nome</th>
+                            <th>Email</th>
+                            <th>CPF</th>
+                            <th>Senha</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Adicionar Crédito -->
+    <div class="modal" id="modal-credito">
+        <div class="modal-content">
+            <div class="modal-header">Adicionar Créditos</div>
+            <div class="input-group">
+                <label>Cliente</label>
+                <input type="text" id="cred-nome" readonly style="opacity: 0.7;">
+            </div>
+            <input type="hidden" id="cred-senha">
+            <div class="input-group">
+                <label>Quantidade de Créditos</label>
+                <input type="number" id="cred-qtd" min="1" value="1">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-primary" style="background: transparent; border: 1px solid #334155;" onclick="fecharModal('modal-credito')">Cancelar</button>
+                <button class="btn btn-success" onclick="confirmarCredito()">Adicionar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cadastro Cliente -->
+    <div class="modal" id="modal-cadastro-cliente">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">Cadastrar Novo Cliente</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="input-group"><label>Nome / Usuário</label><input type="text" id="cad-cli-nome" placeholder="Ex: joao123"></div>
+                <div class="input-group"><label>Senha</label><input type="text" id="cad-cli-senha"></div>
+                <div class="input-group"><label>Telefone</label><input type="text" id="cad-cli-telefone"></div>
+                <div class="input-group"><label>CPF</label><input type="text" id="cad-cli-cpf"></div>
+                <div class="input-group" style="grid-column: span 2;"><label>Email</label><input type="email" id="cad-cli-email"></div>
+                <div class="input-group" style="grid-column: span 2;"><label>Créditos Iniciais</label><input type="number" id="cad-cli-creditos" value="0"></div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-primary" style="background: transparent; border: 1px solid #334155;" onclick="fecharModal('modal-cadastro-cliente')">Cancelar</button>
+                <button class="btn btn-success" onclick="cadastrarCliente()">Cadastrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cadastro Ponto -->
+    <div class="modal" id="modal-cadastro-ponto">
+        <div class="modal-content" style="max-width: 500px; max-height: 90vh; overflow-y: auto;">
+            <div class="modal-header">Cadastrar Novo Ponto</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="input-group"><label>Nome do Ponto</label><input type="text" id="cad-pto-nome" placeholder="Ex: Bar do Zé"></div>
+                <div class="input-group"><label>Senha do Ponto</label><input type="text" id="cad-pto-senha"></div>
+                <div class="input-group"><label>Preço por Música (Ex: 1.50)</label><input type="number" step="0.10" id="cad-pto-preco" value="1.00"></div>
+                <div class="input-group"><label>% Comissão Plataforma</label><input type="number" step="0.5" id="cad-pto-porcentagem" value="35" min="0" max="100"></div>
+                <div class="input-group"><label>Locador Associado</label>
+                    <select id="cad-pto-locador-id" style="width:100%; padding:10px; background:rgba(0,0,0,0.2); border:1px solid #334155; color:white; border-radius:8px;">
+                        <option value="">Nenhum (Usar texto abaixo)</option>
+                    </select>
+                </div>
+                <div class="input-group" style="grid-column: span 2;"><label>Nome do Dono (Locador - Texto)</label><input type="text" id="cad-pto-locador"></div>
+                <div class="input-group"><label>CPF do Locador (Texto)</label><input type="text" id="cad-pto-cpf"></div>
+                <div class="input-group"><label>Email do Locador (Texto)</label><input type="email" id="cad-pto-email"></div>
+                <div class="input-group"><label>Contato (Telefone)</label><input type="text" id="cad-pto-contato"></div>
+                <div class="input-group"><label>Referência (Opcional, 8 dig)</label><input type="text" id="cad-pto-ref" placeholder="Deixe em branco para auto"></div>
+                <div class="input-group"><label>URL Propaganda</label><input type="text" id="cad-pto-url"></div>
+                <div class="input-group"><label>Data de Cobrança</label><input type="datetime-local" id="cad-pto-data-cobranca"></div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-primary" style="background: transparent; border: 1px solid #334155;" onclick="fecharModal('modal-cadastro-ponto')">Cancelar</button>
+                <button class="btn btn-success" onclick="cadastrarPonto()">Cadastrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Ponto -->
+    <div class="modal" id="modal-editar-ponto">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">Editar Ponto</div>
+            <input type="hidden" id="edit-pto-id">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="input-group"><label>Nome</label><input type="text" id="edit-pto-nome"></div>
+                <div class="input-group"><label>Senha</label><input type="text" id="edit-pto-senha"></div>
+                <div class="input-group"><label>Porcentagem da Plataforma (%)</label><input type="number" step="1" id="edit-pto-preco"></div>
+                <div class="input-group"><label>% Comissão Plataforma</label><input type="number" step="0.5" id="edit-pto-porcentagem" value="35" min="0" max="100"></div>
+                <div class="input-group"><label>Locador Associado</label>
+                    <select id="edit-pto-locador-id" style="width:100%; padding:10px; background:rgba(0,0,0,0.2); border:1px solid #334155; color:white; border-radius:8px;">
+                        <option value="">Nenhum</option>
+                    </select>
+                </div>
+                <div class="input-group" style="grid-column: span 2;"><label>Data de Cobrança</label><input type="datetime-local" id="edit-pto-data-cobranca"></div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-primary" style="background: transparent; border: 1px solid #334155;" onclick="fecharModal('modal-editar-ponto')">Cancelar</button>
+                <button class="btn btn-success" onclick="salvarEdicaoPonto()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cadastro Locador -->
+    <div class="modal" id="modal-cadastro-locador">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">Cadastrar Novo Locador</div>
+            <div class="input-group"><label>Nome</label><input type="text" id="cad-loc-nome"></div>
+            <div class="input-group"><label>Email</label><input type="email" id="cad-loc-email"></div>
+            <div class="input-group"><label>CPF</label><input type="text" id="cad-loc-cpf"></div>
+            <div class="input-group"><label>Senha de Acesso</label><input type="text" id="cad-loc-senha"></div>
+            <div class="modal-actions">
+                <button class="btn btn-primary" style="background: transparent; border: 1px solid #334155;" onclick="fecharModal('modal-cadastro-locador')">Cancelar</button>
+                <button class="btn btn-success" onclick="cadastrarLocador()">Cadastrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Histórico Ponto -->
+    <div class="modal" id="modal-historico">
+        <div class="modal-content" style="max-width: 600px; max-height: 80vh; overflow-y: auto;">
+            <div class="modal-header">Histórico Financeiro da Máquina</div>
+            <table id="table-historico">
+                <thead>
+                    <tr><th>Data/Hora</th><th>Valor</th><th>Descrição</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <div class="modal-actions">
+                <button class="btn btn-primary" onclick="fecharModal('modal-historico')">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'https://netoke.shop/';
+        
+        // Simples proteção de frontend (Substitua "12345" pela sua senha desejada)
+        const SENHA_MESTRA = "adrsambox91964921"; 
+
+        let globalClientes = [];
+        let globalPontos = [];
+        let globalLocadores = [];
+
+        function loginAdmin() {
+            const pass = document.getElementById('admin-pass').value;
+            if(pass === SENHA_MESTRA) {
+                document.getElementById('login-overlay').style.display = 'none';
+                carregarDados();
+            } else {
+                document.getElementById('login-err').style.display = 'block';
+            }
+        }
+
+        function switchTab(tab, element) {
+            // Update Menu
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+
+            // Update View
+            document.querySelectorAll('.data-section').forEach(el => el.classList.remove('active'));
+            document.getElementById('view-' + tab).classList.add('active');
+
+            // Update Title
+            const titles = {
+                'dashboard': 'Dashboard',
+                'clientes': 'Gerenciar Clientes',
+                'pontos': 'Gerenciar Pontos',
+                'locadores': 'Gerenciar Locadores'
+            };
+            document.getElementById('page-title').textContent = titles[tab];
+        }
+
+        async function carregarDados() {
+            try {
+                // Carregar Clientes
+                const resC = await fetch(API_BASE + 'listar_clientes');
+                if(resC.ok) {
+                    const dataC = await resC.json();
+                    globalClientes = dataC.clientes || [];
+                    renderClientes();
+                }
+
+                // Carregar Pontos
+                const resP = await fetch(API_BASE + 'listar_pontos');
+                if(resP.ok) {
+                    const dataP = await resP.json();
+                    globalPontos = dataP.pontos || [];
+                    renderPontos();
+                }
+
+                // Carregar Locadores
+                const resL = await fetch(API_BASE + 'listar_locadores');
+                if(resL.ok) {
+                    const dataL = await resL.json();
+                    globalLocadores = dataL.locadores || [];
+                    renderLocadores();
+                    preencherDropdownsLocadores();
+                }
+
+                atualizarEstatisticas();
+            } catch(e) {
+                console.error("Erro ao carregar dados", e);
+                alert("Erro ao conectar com a API.");
+            }
+        }
+
+        function atualizarEstatisticas() {
+            document.getElementById('stat-clientes').textContent = globalClientes.length;
+            document.getElementById('stat-pontos').textContent = globalPontos.length;
+            
+            const totalCreditos = globalClientes.reduce((acc, c) => acc + (c.creditos || 0), 0);
+            document.getElementById('stat-creditos').textContent = totalCreditos;
+
+            let faturamentoBruto = 0;
+            let lucroPlataforma = 0;
+            globalPontos.forEach(p => {
+                const fat = (p.entradas || 0) * (p.preco_credito || 1.0);
+                const porc = (p.porcentagem_plataforma || 35.0) / 100;
+                faturamentoBruto += fat;
+                lucroPlataforma += fat * porc;
+            });
+            document.getElementById('stat-faturamento-bruto').textContent = 'R$ ' + faturamentoBruto.toFixed(2).replace('.', ',');
+            document.getElementById('stat-lucro-plataforma').textContent = 'R$ ' + lucroPlataforma.toFixed(2).replace('.', ',');
+        }
+
+        function renderClientes() {
+            const tbody = document.querySelector('#table-clientes tbody');
+            tbody.innerHTML = '';
+            
+            globalClientes.forEach(c => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><span class="badge">${c.usuario_id}</span></td>
+                    <td><strong>${c.nome}</strong><br><small style="color:var(--text-muted)">${c.email || 'S/ Email'}</small></td>
+                    <td style="color:var(--primary); font-family:monospace;">${c.senha}</td>
+                    <td>${c.telefone || '-'}<br><small style="color:var(--text-muted)">${c.cpf || '-'}</small></td>
+                    <td><strong style="color:var(--secondary); font-size:1.1rem;">${c.creditos}</strong></td>
+                    <td style="display:flex; gap:8px;">
+                        <button class="btn btn-success" style="padding: 6px 12px; font-size: 0.8rem;" onclick="abrirModalCredito('${c.nome}', '${c.senha}')">+ Crédito</button>
+                        <button class="btn btn-danger" onclick="excluirCliente(${c.id}, '${c.nome}')">Excluir</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderPontos() {
+            const tbody = document.querySelector('#table-pontos tbody');
+            tbody.innerHTML = '';
+            
+            globalPontos.forEach(p => {
+                const preco = parseFloat(p.preco_credito).toFixed(2);
+                const porc = parseFloat(p.porcentagem_plataforma || 35).toFixed(1);
+                const faturamento = (p.entradas || 0) * parseFloat(p.preco_credito || 1);
+                const lucroPlataforma = faturamento * (parseFloat(p.porcentagem_plataforma || 35) / 100);
+                const repasseLocador = faturamento - lucroPlataforma;
+
+                let locadorNome = p.nome_locador;
+                if(p.locador_id) {
+                    const loc = globalLocadores.find(l => l.id == p.locador_id);
+                    if(loc) locadorNome = loc.nome + " (Logado)";
+                }
+
+                let cobrancaTxt = p.data_cobranca ? new Date(p.data_cobranca).toLocaleString('pt-BR') : 'Não agendada';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><span class="badge">${p.usuario_id}</span></td>
+                    <td><strong>${p.nome}</strong><br><small style="color:var(--primary); font-family:monospace;">Senha: ${p.senha}</small><br><small>Preço: R$ ${preco}</small></td>
+                    <td>${locadorNome || 'S/ Nome'}<br><small style="color:var(--text-muted)">${p.cpf_locador || '-'}</small></td>
+                    <td><strong style="color:#f59e0b; font-size:1.1rem;">${p.entradas}</strong><br><small style="color:var(--text-muted)">Cobrança: ${cobrancaTxt}</small></td>
+                    <td>
+                        <div style="font-size:0.85rem;">
+                            <div>Bruto: <strong>R$ ${faturamento.toFixed(2)}</strong></div>
+                            <div style="color:var(--primary)">Plataforma (${porc}%): <strong>R$ ${lucroPlataforma.toFixed(2)}</strong></div>
+                            <div style="color:#22c55e">Repasse Locador: <strong>R$ ${repasseLocador.toFixed(2)}</strong></div>
+                        </div>
+                    </td>
+                    <td style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button class="btn btn-primary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="abrirModalEditarPonto(${p.id}, '${p.nome}', '${p.senha}', ${p.preco_credito}, ${p.locador_id || 'null'}, '${p.data_cobranca || ''}', ${p.porcentagem_plataforma || 35})">Editar</button>
+                        <button class="btn btn-success" style="padding: 6px 12px; font-size: 0.8rem;" onclick="abrirModalHistorico(${p.id})">Histórico</button>
+                        <button class="btn btn-danger" style="background:#f59e0b; padding: 6px 12px; font-size: 0.8rem;" onclick="zerarEntradas(${p.id}, '${p.nome}', '${p.senha}')">Zerar</button>
+                        <button class="btn btn-danger" style="padding: 6px 12px; font-size: 0.8rem;" onclick="excluirPonto(${p.id}, '${p.nome}')">Excluir</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderLocadores() {
+            const tbody = document.querySelector('#table-locadores tbody');
+            tbody.innerHTML = '';
+            globalLocadores.forEach(l => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${l.id}</td>
+                    <td><strong>${l.nome}</strong></td>
+                    <td>${l.email}</td>
+                    <td>${l.cpf}</td>
+                    <td><span class="badge">${l.senha}</span></td>
+                    <td><button class="btn btn-danger" style="padding: 6px 12px;" onclick="excluirLocador(${l.id}, '${l.nome}')">Excluir</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function preencherDropdownsLocadores() {
+            const selects = [document.getElementById('cad-pto-locador-id'), document.getElementById('edit-pto-locador-id')];
+            selects.forEach(select => {
+                if(!select) return;
+                select.innerHTML = '<option value="">Nenhum (Vincular por texto)</option>';
+                globalLocadores.forEach(l => {
+                    select.innerHTML += `<option value="${l.id}">${l.nome}</option>`;
+                });
+            });
+        }
+
+        // Ações - Clientes
+        function abrirModalCredito(nome, senha) {
+            document.getElementById('cred-nome').value = nome;
+            document.getElementById('cred-senha').value = senha;
+            document.getElementById('cred-qtd').value = 1;
+            document.getElementById('modal-credito').style.display = 'flex';
+        }
+
+        function fecharModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        async function confirmarCredito() {
+            const nome = document.getElementById('cred-nome').value;
+            const senha = document.getElementById('cred-senha').value;
+            const qtd = document.getElementById('cred-qtd').value;
+
+            try {
+                const res = await fetch(`${API_BASE}adicionar_credito?nome=${encodeURIComponent(nome)}&senha=${encodeURIComponent(senha)}&creditos=${qtd}`);
+                if(res.ok) {
+                    alert('Créditos adicionados com sucesso!');
+                    fecharModal('modal-credito');
+                    carregarDados();
+                } else {
+                    alert('Erro ao adicionar créditos.');
+                }
+            } catch(e) {
+                alert('Erro na requisição.');
+            }
+        }
+
+        async function excluirCliente(id, nome) {
+            if(confirm(`Tem certeza que deseja EXCLUIR o cliente ${nome}?`)) {
+                try {
+                    const res = await fetch(`${API_BASE}remover_cliente?cliente_id=${id}`);
+                    if(res.ok) {
+                        carregarDados();
+                    }
+                } catch(e) {
+                    alert('Erro na requisição.');
+                }
+            }
+        }
+
+        // Ações - Pontos
+        async function zerarEntradas(id, nome, senha) {
+            if(confirm(`Tem certeza que deseja ZERAR as entradas do ponto ${nome}?`)) {
+                try {
+                    const res = await fetch(`${API_BASE}zerar_entradas?ponto_id=${id}&nome=${encodeURIComponent(nome)}&senha=${encodeURIComponent(senha)}`);
+                    if(res.ok) {
+                        alert('Entradas zeradas com sucesso!');
+                        carregarDados();
+                    } else {
+                        alert('Erro ao zerar entradas.');
+                    }
+                } catch(e) {
+                    alert('Erro na requisição.');
+                }
+            }
+        }
+
+        async function excluirPonto(id, nome) {
+            if(confirm(`Tem certeza que deseja EXCLUIR o ponto ${nome}?`)) {
+                try {
+                    const res = await fetch(`${API_BASE}remover_ponto?ponto_id=${id}`);
+                    if(res.ok) {
+                        carregarDados();
+                    }
+                } catch(e) {
+                    alert('Erro na requisição.');
+                }
+            }
+        }
+
+        async function excluirLocador(id, nome) {
+            if(confirm(`Tem certeza que deseja EXCLUIR o locador ${nome}?`)) {
+                try {
+                    const res = await fetch(`${API_BASE}remover_locador?locador_id=${id}`);
+                    if(res.ok) carregarDados();
+                } catch(e) {
+                    alert('Erro na requisição.');
+                }
+            }
+        }
+
+        async function abrirModalHistorico(pontoId) {
+            document.getElementById('modal-historico').style.display = 'flex';
+            const tbody = document.querySelector('#table-historico tbody');
+            tbody.innerHTML = '<tr><td colspan="3">Carregando...</td></tr>';
+            try {
+                const res = await fetch(`${API_BASE}listar_historico_ponto?ponto_id=${pontoId}`);
+                if(res.ok) {
+                    const data = await res.json();
+                    tbody.innerHTML = '';
+                    if(!data.historico.length) {
+                        tbody.innerHTML = '<tr><td colspan="3">Nenhum histórico encontrado.</td></tr>';
+                        return;
+                    }
+                    data.historico.forEach(h => {
+                        const tr = document.createElement('tr');
+                        const dataFormatada = new Date(h.data_hora).toLocaleString('pt-BR');
+                        tr.innerHTML = `<td>${dataFormatada}</td><td>R$ ${parseFloat(h.valor).toFixed(2)}</td><td>${h.descricao}</td>`;
+                        tbody.appendChild(tr);
+                    });
+                }
+            } catch(e) {
+                tbody.innerHTML = '<tr><td colspan="3">Erro ao carregar histórico.</td></tr>';
+            }
+        }
+
+        function abrirModalEditarPonto(id, nome, senha, preco, locadorId, dataCobranca, porcentagem) {
+            document.getElementById('edit-pto-id').value = id;
+            document.getElementById('edit-pto-nome').value = nome;
+            document.getElementById('edit-pto-senha').value = senha;
+            document.getElementById('edit-pto-preco').value = parseFloat(preco).toFixed(2);
+            document.getElementById('edit-pto-porcentagem').value = parseFloat(porcentagem || 35).toFixed(1);
+            document.getElementById('edit-pto-locador-id').value = locadorId || "";
+            document.getElementById('edit-pto-data-cobranca').value = dataCobranca || "";
+            document.getElementById('modal-editar-ponto').style.display = 'flex';
+        }
+
+        async function salvarEdicaoPonto() {
+            const id = document.getElementById('edit-pto-id').value;
+            const nome = document.getElementById('edit-pto-nome').value;
+            const senha = document.getElementById('edit-pto-senha').value;
+            const preco = document.getElementById('edit-pto-preco').value;
+            const porcentagem = document.getElementById('edit-pto-porcentagem').value;
+            const locadorId = document.getElementById('edit-pto-locador-id').value;
+            const dataCobranca = document.getElementById('edit-pto-data-cobranca').value;
+            
+            try {
+                let url = `${API_BASE}editar_ponto?ponto_id=${id}&nome=${encodeURIComponent(nome)}&senha=${encodeURIComponent(senha)}&preco_credito=${preco}&porcentagem_plataforma=${porcentagem}`;
+                if(locadorId) url += `&locador_id=${locadorId}`;
+                if(dataCobranca) url += `&data_cobranca=${encodeURIComponent(dataCobranca)}`;
+                const res = await fetch(url);
+                if(res.ok) {
+                    alert('Ponto editado com sucesso!');
+                    fecharModal('modal-editar-ponto');
+                    carregarDados();
+                } else {
+                    alert('Erro ao editar ponto.');
+                }
+            } catch(e) {
+                alert('Erro na requisição.');
+            }
+        }
+
+        // Funções de Cadastro
+        function abrirModalCadastroCliente() {
+            document.getElementById('cad-cli-nome').value = '';
+            document.getElementById('cad-cli-senha').value = '';
+            document.getElementById('cad-cli-telefone').value = '';
+            document.getElementById('cad-cli-cpf').value = '';
+            document.getElementById('cad-cli-email').value = '';
+            document.getElementById('cad-cli-creditos').value = '0';
+            document.getElementById('modal-cadastro-cliente').style.display = 'flex';
+        }
+
+        async function cadastrarCliente() {
+            const nome = document.getElementById('cad-cli-nome').value;
+            const senha = document.getElementById('cad-cli-senha').value;
+            const telefone = document.getElementById('cad-cli-telefone').value;
+            const cpf = document.getElementById('cad-cli-cpf').value;
+            const email = document.getElementById('cad-cli-email').value;
+            const creditos = document.getElementById('cad-cli-creditos').value;
+
+            if(!nome || !senha || !telefone || !cpf || !email) return alert('Preencha os campos obrigatórios!');
+
+            try {
+                const url = `${API_BASE}cadastrar_cliente?nome=${encodeURIComponent(nome)}&senha=${encodeURIComponent(senha)}&telefone=${encodeURIComponent(telefone)}&cpf=${encodeURIComponent(cpf)}&email=${encodeURIComponent(email)}&creditos=${creditos}`;
+                const res = await fetch(url);
+                const data = await res.json();
+                if(res.ok && !data.error && !data.detail) {
+                    alert('Cliente cadastrado com sucesso!');
+                    fecharModal('modal-cadastro-cliente');
+                    carregarDados();
+                } else {
+                    alert('Erro: ' + (data.detail || data.error || 'Falha ao cadastrar'));
+                }
+            } catch(e) {
+                alert('Erro na requisição.');
+            }
+        }
+
+        function abrirModalCadastroPonto() {
+            document.getElementById('cad-pto-nome').value = '';
+            document.getElementById('cad-pto-senha').value = '';
+            document.getElementById('cad-pto-locador').value = '';
+            document.getElementById('cad-pto-cpf').value = '';
+            document.getElementById('cad-pto-email').value = '';
+            document.getElementById('cad-pto-contato').value = '';
+            document.getElementById('cad-pto-url').value = '';
+            document.getElementById('cad-pto-ref').value = '';
+            document.getElementById('cad-pto-preco').value = '1.00';
+            document.getElementById('cad-pto-locador-id').value = '';
+            document.getElementById('cad-pto-data-cobranca').value = '';
+            document.getElementById('modal-cadastro-ponto').style.display = 'flex';
+        }
+
+        async function cadastrarPonto() {
+            const nome = document.getElementById('cad-pto-nome').value;
+            const senha = document.getElementById('cad-pto-senha').value;
+            const locador = document.getElementById('cad-pto-locador').value;
+            const cpf = document.getElementById('cad-pto-cpf').value;
+            const email = document.getElementById('cad-pto-email').value;
+            const contato = document.getElementById('cad-pto-contato').value;
+            const url_prop = document.getElementById('cad-pto-url').value;
+            const ref = document.getElementById('cad-pto-ref').value;
+            const preco = document.getElementById('cad-pto-preco').value;
+            const locadorId = document.getElementById('cad-pto-locador-id').value;
+            const dataCobranca = document.getElementById('cad-pto-data-cobranca').value;
+
+            if(!nome || !senha) return alert('Preencha os campos obrigatórios!');
+
+            try {
+                const porcentagem = document.getElementById('cad-pto-porcentagem').value || 35;
+                let url = `${API_BASE}cadastrar_ponto?nome=${encodeURIComponent(nome)}&senha=${encodeURIComponent(senha)}&nome_locador=${encodeURIComponent(locador)}&cpf_locador=${encodeURIComponent(cpf)}&email_locador=${encodeURIComponent(email)}&contato=${encodeURIComponent(contato)}&url_propaganda=${encodeURIComponent(url_prop)}&preco_credito=${preco}&porcentagem_plataforma=${porcentagem}`;
+                if (ref) url += `&referencia=${encodeURIComponent(ref)}`;
+                if (locadorId) url += `&locador_id=${locadorId}`;
+                if (dataCobranca) url += `&data_cobranca=${encodeURIComponent(dataCobranca)}`;
+
+                const res = await fetch(url);
+                const data = await res.json();
+                if(res.ok && !data.error && !data.detail) {
+                    alert('Ponto cadastrado com sucesso!');
+                    fecharModal('modal-cadastro-ponto');
+                    carregarDados();
+                } else {
+                    alert('Erro: ' + (data.detail || data.error || 'Falha ao cadastrar'));
+                }
+            } catch(e) {
+                alert('Erro na requisição.');
+            }
+        }
+
+        function abrirModalCadastroLocador() {
+            document.getElementById('cad-loc-nome').value = '';
+            document.getElementById('cad-loc-email').value = '';
+            document.getElementById('cad-loc-cpf').value = '';
+            document.getElementById('cad-loc-senha').value = '';
+            document.getElementById('modal-cadastro-locador').style.display = 'flex';
+        }
+
+        async function cadastrarLocador() {
+            const nome = document.getElementById('cad-loc-nome').value;
+            const email = document.getElementById('cad-loc-email').value;
+            const cpf = document.getElementById('cad-loc-cpf').value;
+            const senha = document.getElementById('cad-loc-senha').value;
+
+            if(!nome || !email || !senha) return alert("Preencha Nome, Email e Senha!");
+            try {
+                const url = `${API_BASE}cadastrar_locador?nome=${encodeURIComponent(nome)}&email=${encodeURIComponent(email)}&cpf=${encodeURIComponent(cpf)}&senha=${encodeURIComponent(senha)}`;
+                const res = await fetch(url);
+                if(res.ok) {
+                    alert("Locador cadastrado!");
+                    fecharModal("modal-cadastro-locador");
+                    carregarDados();
+                } else {
+                    const d = await res.json();
+                    alert(d.detail || "Erro ao cadastrar.");
+                }
+            } catch(e) {
+                alert('Erro na requisição.');
+            }
+        }
+    </script>
+</body>
+</html>
