@@ -774,22 +774,60 @@
     <script>
         const API_BASE = 'http://167.114.85.72:8889/';
         
-        // Simples proteção de frontend (Substitua "12345" pela sua senha desejada)
-        const SENHA_MESTRA = "adrsambox91964921"; 
+        // A senha é validada no SERVIDOR via /admin_login.
+        // Nenhum segredo fica exposto aqui no frontend.
 
         let globalClientes = [];
         let globalPontos = [];
         let globalLocadores = [];
 
-        function loginAdmin() {
+        function getToken() {
+            return sessionStorage.getItem('admin_token') || '';
+        }
+
+        function setToken(token) {
+            if (token) sessionStorage.setItem('admin_token', token);
+            else sessionStorage.removeItem('admin_token');
+        }
+
+        function adminUrl(base, extra) {
+            const sep = base.includes('?') ? '&' : '?';
+            return `${base}${sep}token=${encodeURIComponent(getToken())}${extra ? '&' + extra : ''}`;
+        }
+
+        async function loginAdmin() {
             const pass = document.getElementById('admin-pass').value;
-            if(pass === SENHA_MESTRA) {
-                document.getElementById('login-overlay').style.display = 'none';
-                carregarDados();
-            } else {
+            try {
+                const res = await fetch(`${API_BASE}admin_login?senha=${encodeURIComponent(pass)}`);
+                const data = await res.json();
+                if (res.ok && data.token) {
+                    setToken(data.token);
+                    document.getElementById('login-overlay').style.display = 'none';
+                    carregarDados();
+                } else {
+                    document.getElementById('login-err').style.display = 'block';
+                }
+            } catch(e) {
                 document.getElementById('login-err').style.display = 'block';
             }
         }
+
+        async function verificarSessao() {
+            const token = getToken();
+            if (!token) return;
+            try {
+                const res = await fetch(`${API_BASE}admin_verificar?token=${encodeURIComponent(token)}`);
+                if (res.ok) {
+                    document.getElementById('login-overlay').style.display = 'none';
+                    carregarDados();
+                } else {
+                    setToken('');
+                }
+            } catch(e) {
+                setToken('');
+            }
+        }
+        verificarSessao();
 
         function switchTab(tab, element) {
             // Update Menu
@@ -813,15 +851,20 @@
         async function carregarDados() {
             try {
                 // Carregar Clientes
-                const resC = await fetch(API_BASE + 'listar_clientes');
+                const resC = await fetch(adminUrl(API_BASE + 'listar_clientes'));
                 if(resC.ok) {
                     const dataC = await resC.json();
                     globalClientes = dataC.clientes || [];
                     renderClientes();
+                } else {
+                    setToken('');
+                    document.getElementById('login-overlay').style.display = 'flex';
+                    document.getElementById('login-err').style.display = 'block';
+                    return;
                 }
 
                 // Carregar Pontos
-                const resP = await fetch(API_BASE + 'listar_pontos');
+                const resP = await fetch(adminUrl(API_BASE + 'listar_pontos'));
                 if(resP.ok) {
                     const dataP = await resP.json();
                     globalPontos = dataP.pontos || [];
@@ -829,7 +872,7 @@
                 }
 
                 // Carregar Locadores
-                const resL = await fetch(API_BASE + 'listar_locadores');
+                const resL = await fetch(adminUrl(API_BASE + 'listar_locadores'));
                 if(resL.ok) {
                     const dataL = await resL.json();
                     globalLocadores = dataL.locadores || [];
